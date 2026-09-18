@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>1kgのはかり</title>
+<style>
+  :root{
+    --ink:#172033;
+    --muted:#5b6577;
+    --green:#12a88a;
+    --green2:#0b8e75;
+    --orange:#f07800;
+    --paper:#ffffff;
+    --bg:#f5faf9;
+    --line:#dbe5e7;
+    --ok:#0c9b63;
+    --ng:#d74b4b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Noto Sans JP","Yu Gothic","Hiragino Kaku Gothic ProN",system-ui,sans-serif}
+  body{padding:18px}
+  button,input{font:inherit}
+  button{touch-action:manipulation}
+  .app{width:min(1180px,100%);margin:0 auto}
+  .top{
+    display:flex;align-items:center;gap:14px;margin:4px 0 18px;
+  }
+  .badge{
+    width:64px;height:64px;border-radius:16px;
+    display:grid;place-items:center;color:#fff;font-weight:900;font-size:28px;
+    background:linear-gradient(135deg,#35c3ab,var(--green2));
+    box-shadow:0 10px 24px rgba(18,168,138,.18);
+    flex:0 0 auto;
+  }
+  h1{margin:0;font-size:clamp(24px,3vw,38px);line-height:1.15}
+  .sub{margin:5px 0 0;color:var(--muted);font-weight:700;font-size:clamp(14px,1.8vw,18px)}
+  .stage{
+    display:grid;grid-template-columns:minmax(300px,.82fr) minmax(460px,1.18fr);
+    gap:22px;align-items:stretch;
+  }
+  .panel,.scale-card{
+    background:var(--paper);border:1px solid #e2ecec;border-radius:28px;
+    box-shadow:0 14px 38px rgba(35,68,74,.08);
+  }
+  .panel{padding:26px;display:flex;flex-direction:column;gap:18px}
+  .label{font-size:14px;font-weight:900;letter-spacing:.08em;color:var(--green2)}
+  .question{
+    border:3px solid #b9c9bb;border-radius:18px;padding:20px 18px;text-align:center;
+    background:#fffef9;
+  }
+  .question small{display:block;color:var(--muted);font-weight:800;margin-bottom:6px}
+  #target{font-size:clamp(42px,7vw,74px);font-weight:1000;letter-spacing:-.04em;line-height:1}
+  .hint{
+    margin:0;padding:14px 16px;border-radius:16px;background:#effaf7;color:#24564d;
+    font-weight:800;line-height:1.7;
+  }
+  .feedback{
+    min-height:70px;border-radius:16px;padding:15px 16px;
+    display:grid;place-items:center;text-align:center;font-weight:900;font-size:18px;
+    background:#f5f7f8;color:#596272;
+  }
+  .feedback.ok{background:#eaf8f1;color:var(--ok)}
+  .feedback.ng{background:#fff0f0;color:var(--ng)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .btn{
+    border:0;border-radius:15px;padding:14px 16px;font-weight:900;cursor:pointer;
+    min-height:52px;
+  }
+  .primary{background:var(--green);color:#fff}
+  .primary:hover{background:var(--green2)}
+  .secondary{background:#edf2f3;color:#273442}
+  .presets{display:flex;gap:8px;flex-wrap:wrap}
+  .chip{
+    border:1px solid #cad7d9;background:#fff;border-radius:999px;padding:8px 12px;
+    font-weight:900;cursor:pointer;color:#33424e;
+  }
+  details{border-top:1px dashed #cfdadb;padding-top:14px}
+  summary{cursor:pointer;font-weight:900;color:#576574}
+  .teacher{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+  .teacher input{
+    width:120px;padding:10px 12px;border:1px solid #bdcccf;border-radius:12px;
+    font-weight:900;text-align:right;
+  }
+  .scale-card{padding:14px;display:grid;place-items:center;position:relative;overflow:hidden}
+  .scale-wrap{width:min(100%,720px);aspect-ratio:1;position:relative}
+  svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none;touch-action:none}
+  .nudge{
+    position:absolute;left:50%;bottom:8%;transform:translateX(-50%);
+    display:flex;gap:10px;
+  }
+  .nudge button{
+    min-width:84px;border:1px solid #cfdbdd;background:rgba(255,255,255,.92);
+    border-radius:999px;padding:9px 13px;font-weight:900;cursor:pointer;
+    box-shadow:0 6px 18px rgba(30,55,60,.08)
+  }
+  .foot{
+    margin-top:14px;text-align:center;color:#73808c;font-size:13px;font-weight:700
+  }
+  @media (max-width:860px){
+    body{padding:10px}
+    .stage{grid-template-columns:1fr}
+    .panel{order:2;padding:18px}
+    .scale-card{order:1}
+    .scale-wrap{width:min(100%,620px)}
+  }
+  @media (max-width:520px){
+    .badge{width:52px;height:52px;border-radius:13px;font-size:23px}
+    .top{margin-bottom:10px}
+    .panel,.scale-card{border-radius:20px}
+    .scale-card{padding:4px}
+    .actions{grid-template-columns:1fr}
+    .nudge{bottom:6%}
+    .nudge button{min-width:72px;padding:8px 10px}
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header class="top">
+    <div class="badge">1kg</div>
+    <div>
+      <h1>はかりの めもり</h1>
+      <p class="sub">オレンジのはりを動かして、重さを表そう。</p>
+    </div>
+  </header>
+
+  <section class="stage">
+    <aside class="panel">
+      <div>
+        <div class="label">もんだい</div>
+        <div class="question" aria-live="polite">
+          <small>この重さは どこ？</small>
+          <div id="target">300g</div>
+        </div>
+      </div>
+
+      <p class="hint">いちばん小さいめもりは <b>5g</b> です。はかりをクリック／ドラッグして、はりを合わせよう。</p>
+
+      <div id="feedback" class="feedback" aria-live="polite">はりを動かしてから「こたえあわせ」</div>
+
+      <div class="actions">
+        <button id="checkBtn" class="btn primary">こたえあわせ</button>
+        <button id="nextBtn" class="btn secondary">つぎの問題</button>
+      </div>
+
+      <div>
+        <div class="label" style="margin-bottom:8px">教科書と同じ重さで練習</div>
+        <div class="presets">
+          <button class="chip" data-g="300">300g</button>
+          <button class="chip" data-g="450">450g</button>
+          <button class="chip" data-g="710">710g</button>
+          <button class="chip" data-g="905">905g</button>
+        </div>
+      </div>
+
+      <details>
+        <summary>先生用：好きな重さを出題</summary>
+        <div class="teacher">
+          <input id="teacherInput" type="number" min="0" max="1000" step="5" value="300" inputmode="numeric" aria-label="出題する重さ">
+          <span>g</span>
+          <button id="setBtn" class="chip">この重さを出す</button>
+        </div>
+      </details>
+    </aside>
+
+    <div class="scale-card">
+      <div class="scale-wrap">
+        <svg id="scale" viewBox="0 0 640 640" role="img" aria-label="0gから1000gまで、5gずつの目盛りがあるはかり">
+          <defs>
+            <radialGradient id="face" cx="48%" cy="40%" r="62%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="76%" stop-color="#f8fcfd"/>
+              <stop offset="100%" stop-color="#eaf2f4"/>
+            </radialGradient>
+            <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+              <feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#587078" flood-opacity=".18"/>
+            </filter>
+          </defs>
+
+          <circle cx="320" cy="320" r="272" fill="url(#face)" stroke="#1e2933" stroke-width="3" filter="url(#shadow)"/>
+          <circle cx="320" cy="320" r="257" fill="none" stroke="#b9cbd0" stroke-width="8" opacity=".65"/>
+          <circle cx="320" cy="320" r="240" fill="none" stroke="#edf3f4" stroke-width="2"/>
+
+          <g id="ticks"></g>
+          <g id="labels"></g>
+
+          <g id="needle" aria-hidden="true">
+            <line id="needleLine" x1="320" y1="350" x2="320" y2="102"
+              stroke="#f07800" stroke-width="8" stroke-linecap="round"/>
+            <circle cx="320" cy="350" r="21" fill="#fff" stroke="#f07800" stroke-width="7"/>
+            <rect x="305" y="347" width="30" height="92" rx="15" fill="#f07800"/>
+          </g>
+
+          <circle id="hitArea" cx="320" cy="320" r="276" fill="transparent" style="cursor:grab"/>
+        </svg>
+
+        <div class="nudge" aria-label="はりを5gずつ動かす">
+          <button id="minusBtn">− 5g</button>
+          <button id="plusBtn">＋ 5g</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">外部サービス・ログイン不要。ブラウザだけで動きます。</div>
+</main>
+
+<script>
+(() => {
+  const NS = "http://www.w3.org/2000/svg";
+  const CX = 320, CY = 320;
+  const ticks = document.getElementById("ticks");
+  const labels = document.getElementById("labels");
+  const needleLine = document.getElementById("needleLine");
+  const hitArea = document.getElementById("hitArea");
+  const targetEl = document.getElementById("target");
+  const feedback = document.getElementById("feedback");
+
+  let current = 0;
+  let target = 300;
+  let dragging = false;
+  let presetIndex = 0;
+  const firstProblems = [300,450,710,905];
+
+  const pt = (r, deg) => {
+    const rad = deg * Math.PI / 180;
+    return { x: CX + r * Math.sin(rad), y: CY - r * Math.cos(rad) };
+  };
+
+  for (let i = 0; i < 200; i++) {
+    const grams = i * 5;
+    const deg = grams / 1000 * 360;
+    const major100 = grams % 100 === 0;
+    const major50 = grams % 50 === 0;
+    const major10 = grams % 10 === 0;
+    const len = major100 ? 24 : major50 ? 18 : major10 ? 12 : 7;
+    const sw = major100 ? 3.2 : major50 ? 2.4 : major10 ? 1.7 : 1.1;
+    const a = pt(236, deg);
+    const b = pt(236 - len, deg);
+    const line = document.createElementNS(NS, "line");
+    line.setAttribute("x1", a.x);
+    line.setAttribute("y1", a.y);
+    line.setAttribute("x2", b.x);
+    line.setAttribute("y2", b.y);
+    line.setAttribute("stroke", major100 ? "#18232e" : "#3f505c");
+    line.setAttribute("stroke-width", sw);
+    line.setAttribute("stroke-linecap", "round");
+    ticks.appendChild(line);
+  }
+
+  const makeText = (text, deg, r, size=26, weight=900) => {
+    const p = pt(r, deg);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", p.x);
+    t.setAttribute("y", p.y);
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("dominant-baseline", "middle");
+    t.setAttribute("font-size", size);
+    t.setAttribute("font-weight", weight);
+    t.setAttribute("fill", "#111820");
+    t.setAttribute("font-family", '"Noto Sans JP","Yu Gothic",sans-serif');
+    t.textContent = text;
+    labels.appendChild(t);
+  };
+
+  for (let g = 100; g <= 900; g += 100) {
+    makeText(g + "g", g / 1000 * 360, 184, 27, 900);
+  }
+  makeText("0", 0, 212, 22, 900);
+  makeText("1000g", 0, 176, 29, 900);
+
+  function drawNeedle(){
+    const deg = current / 1000 * 360;
+    const tip = pt(220, deg);
+    needleLine.setAttribute("x2", tip.x);
+    needleLine.setAttribute("y2", tip.y);
+  }
+
+  function setCurrent(g){
+    current = Math.max(0, Math.min(1000, Math.round(g / 5) * 5));
+    drawNeedle();
+    feedback.className = "feedback";
+    feedback.textContent = "はりを動かしてから「こたえあわせ」";
+  }
+
+  function setTarget(g){
+    target = Math.max(0, Math.min(1000, Math.round(g / 5) * 5));
+    targetEl.textContent = target + "g";
+    setCurrent(0);
+  }
+
+  function valueFromPointer(ev){
+    const svg = document.getElementById("scale");
+    const rect = svg.getBoundingClientRect();
+    const x = (ev.clientX - rect.left) * 640 / rect.width;
+    const y = (ev.clientY - rect.top) * 640 / rect.height;
+    let deg = Math.atan2(x - CX, CY - y) * 180 / Math.PI;
+    if (deg < 0) deg += 360;
+    let g = deg / 360 * 1000;
+
+    // 上端だけは、直前の位置に合わせて 0g / 1000g を自然に選ぶ
+    if (g < 2.5 && current > 500) g = 1000;
+    return Math.round(g / 5) * 5;
+  }
+
+  hitArea.addEventListener("pointerdown", ev => {
+    dragging = true;
+    hitArea.setPointerCapture(ev.pointerId);
+    hitArea.style.cursor = "grabbing";
+    setCurrent(valueFromPointer(ev));
+  });
+  hitArea.addEventListener("pointermove", ev => {
+    if (!dragging) return;
+    setCurrent(valueFromPointer(ev));
+  });
+  hitArea.addEventListener("pointerup", ev => {
+    dragging = false;
+    hitArea.style.cursor = "grab";
+    try { hitArea.releasePointerCapture(ev.pointerId); } catch {}
+  });
+  hitArea.addEventListener("pointercancel", () => {
+    dragging = false;
+    hitArea.style.cursor = "grab";
+  });
+
+  document.getElementById("minusBtn").addEventListener("click", () => setCurrent(current - 5));
+  document.getElementById("plusBtn").addEventListener("click", () => setCurrent(current + 5));
+
+  document.getElementById("checkBtn").addEventListener("click", () => {
+    const diff = current - target;
+    if (diff === 0) {
+      feedback.className = "feedback ok";
+      feedback.textContent = "◎ せいかい！ " + target + "g です。";
+    } else {
+      feedback.className = "feedback ng";
+      const d = Math.abs(diff);
+      feedback.textContent = "いまは " + current + "g。あと " + d + "g " + (diff < 0 ? "大きく" : "小さく") + " しよう。";
+    }
+  });
+
+  document.getElementById("nextBtn").addEventListener("click", () => {
+    if (presetIndex < firstProblems.length - 1) {
+      presetIndex++;
+      setTarget(firstProblems[presetIndex]);
+    } else {
+      let g;
+      do {
+        g = (Math.floor(Math.random() * 199) + 1) * 5;
+      } while (g === target);
+      setTarget(g);
+    }
+  });
+
+  document.querySelectorAll("[data-g]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const g = Number(btn.dataset.g);
+      presetIndex = firstProblems.indexOf(g);
+      if (presetIndex < 0) presetIndex = firstProblems.length;
+      setTarget(g);
+    });
+  });
+
+  document.getElementById("setBtn").addEventListener("click", () => {
+    const input = document.getElementById("teacherInput");
+    let g = Number(input.value);
+    if (!Number.isFinite(g)) g = 0;
+    g = Math.max(0, Math.min(1000, Math.round(g / 5) * 5));
+    input.value = g;
+    presetIndex = firstProblems.length;
+    setTarget(g);
+  });
+
+  window.addEventListener("keydown", ev => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") {
+      ev.preventDefault(); setCurrent(current - 5);
+    }
+    if (ev.key === "ArrowRight" || ev.key === "ArrowUp") {
+      ev.preventDefault(); setCurrent(current + 5);
+    }
+    if (ev.key === "Enter" && document.activeElement?.tagName !== "INPUT") {
+      document.getElementById("checkBtn").click();
+    }
+  });
+
+  drawNeedle();
+})();
+</script>
+</body>
+</html>
